@@ -170,12 +170,35 @@ async function setPlay(on){
   master.gain.linearRampToValueAtTime(on?S.vol/100:0,t+(on?2.5:1.2));
   clearTimeout(dropT);clearTimeout(thT);
   if(on){dropLoop();thLoop();if(S.th)setTimeout(thunder,6000)}else{endAt=0;clearTimeout(endT)}
+  if(!on&&keep)keep.pause();mediaSession(on);
   $('play').classList.toggle('on',on);$('play').setAttribute('aria-pressed',on);$('play').setAttribute('aria-label',on?T.pause:T.play);
   $('ico').setAttribute('d',on?'M7 5h3.6v14H7zM13.4 5H17v14h-3.6z':'M8 4.5c0-.8.9-1.3 1.6-.9l10 6.6c.6.4.6 1.3 0 1.7l-10 6.6c-.7.4-1.6 0-1.6-.9z');
   sync();
 }
-$('play').onclick=()=>setPlay(!playing);
-document.addEventListener('keydown',e=>{if(e.code==='Space'&&!/INPUT|BUTTON/.test(e.target.tagName)){e.preventDefault();setPlay(!playing)}});
+/* iPhone: Web Audio is muted by the silent switch unless the page has a
+   "playback" audio session. Ask for one (Safari 17+), and as a fallback start a
+   looping silent <audio> element inside the tap, which switches the session. */
+let keep;
+function unlockIOS(){
+  try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
+  if(!keep){
+    const sr=8000,n=sr/2,b=new ArrayBuffer(44+n*2),v=new DataView(b),w=(o,t)=>{for(let i=0;i<t.length;i++)v.setUint8(o+i,t.charCodeAt(i))};
+    w(0,'RIFF');v.setUint32(4,36+n*2,true);w(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);
+    v.setUint32(24,sr,true);v.setUint32(28,sr*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*2,true);
+    keep=new Audio(URL.createObjectURL(new Blob([b],{type:'audio/wav'})));keep.loop=true;keep.setAttribute('playsinline','');
+  }
+  keep.play().catch(()=>{});
+}
+function mediaSession(on){
+  try{if(!('mediaSession' in navigator))return;
+    navigator.mediaSession.metadata=new MediaMetadata({title:T.name,artist:words(S.int)});
+    navigator.mediaSession.playbackState=on?'playing':'paused';
+    navigator.mediaSession.setActionHandler('play',()=>{unlockIOS();setPlay(true)});
+    navigator.mediaSession.setActionHandler('pause',()=>setPlay(false));
+  }catch(e){}
+}
+$('play').onclick=()=>{if(!playing)unlockIOS();setPlay(!playing)};
+document.addEventListener('keydown',e=>{if(e.code==='Space'&&!/INPUT|BUTTON/.test(e.target.tagName)){e.preventDefault();if(!playing)unlockIOS();setPlay(!playing)}});
 $('vol').oninput=e=>{S.vol=+e.target.value;save();if(playing)master.gain.setTargetAtTime(S.vol/100,ac.currentTime,.1)};
 $('int').oninput=e=>{S.int=+e.target.value;save();applyInt();sync()};
 $('drp').oninput=e=>{S.drp=+e.target.value;save()};
@@ -183,7 +206,7 @@ $('th').onclick=()=>{S.th=!S.th;save();sync();if(S.th&&playing){clearTimeout(thT
 $('tm').onclick=()=>{
   S.tm=TM[(TM.indexOf(S.tm)+1)%TM.length];clearTimeout(endT);
   endAt=S.tm?Date.now()+S.tm*60000:0;
-  if(S.tm&&!playing)setPlay(true);
+  if(S.tm&&!playing){unlockIOS();setPlay(true)}
   if(S.tm)endT=setTimeout(()=>{master.gain.setTargetAtTime(0,ac.currentTime,3);setTimeout(()=>setPlay(false),12000)},S.tm*60000);
   sync();
 };
