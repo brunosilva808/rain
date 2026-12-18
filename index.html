@@ -123,6 +123,8 @@ let ac,master,rainG,bodyG,rainF,dropT,thT,white,brown;
 const noiseBuf=(sec,br)=>{const n=ac.sampleRate*sec,b=ac.createBuffer(2,n,ac.sampleRate);for(let c=0;c<2;c++){const d=b.getChannelData(c);let l=0;for(let i=0;i<n;i++){const w=Math.random()*2-1;if(br){l=(l+.02*w)/1.02;d[i]=l*3.5}else d[i]=w}}return b};
 function initAudio(){
   ac=new (window.AudioContext||window.webkitAudioContext)();
+  // Safari can suspend or 'interrupt' the context (other audio, sleep); pick it back up while playing
+  ac.onstatechange=()=>{if(playing&&ac.state!=='running'&&ac.state!=='closed')ac.resume().catch(()=>{})};
   white=noiseBuf(6,false);brown=noiseBuf(6,true);
   master=ac.createGain();master.gain.value=0;master.connect(ac.destination);
   const s1=ac.createBufferSource();s1.buffer=white;s1.loop=true;
@@ -179,7 +181,10 @@ async function setPlay(on){
    "playback" audio session. Ask for one (Safari 17+), and as a fallback start a
    looping silent <audio> element inside the tap, which switches the session. */
 let keep;
+/* only iPhone/iPad need this; on Mac Safari the silent track can take over the audio session */
+const IOS=/iP(hone|od|ad)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 function unlockIOS(){
+  if(!IOS)return;
   try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
   if(!keep){
     const sr=8000,n=sr/2,b=new ArrayBuffer(44+n*2),v=new DataView(b),w=(o,t)=>{for(let i=0;i<t.length;i++)v.setUint8(o+i,t.charCodeAt(i))};
