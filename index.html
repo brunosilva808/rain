@@ -86,6 +86,14 @@ input[type=range]::-moz-range-thumb{width:20px;height:18px;border-radius:55% 45%
 }
 footer{position:fixed;bottom:10px;left:0;right:0;text-align:center;color:var(--dim);font-size:15px;opacity:.7;z-index:1;pointer-events:none}
 </style>
+<style>
+#ok{position:fixed;left:50%;bottom:44px;translate:-50% 0;z-index:5;width:min(460px,92vw);display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;padding:12px 16px;border:3px solid var(--line);border-radius:26px 20px 28px 22px;background:rgba(21,26,59,.95);color:var(--ink);font-size:18px}
+#ok p{margin:0;flex:1 1 220px}
+#ok div{display:flex;gap:8px}
+#ok button{min-height:44px;padding:0 16px;font-size:18px}
+#ok[hidden]{display:none}
+</style>
+<div id="ok" role="dialog" aria-live="polite" hidden><p id="okT"></p><div><button class="hand" id="okY"></button><button class="hand" id="okN"></button></div></div>
 <footer id="ft">clouds and rain drawn by hand · space bar plays and pauses</footer>
 
 <script>
@@ -101,14 +109,25 @@ $('vol').value=S.vol;$('int').value=S.int;$('drp').value=S.drp;
 const PT=/^pt\b/i.test((navigator.languages&&navigator.languages[0])||navigator.language||'');
 const T=PT?{name:'Chuva',w:['chuvisco','chuva fraca','chuva constante','chuva forte','temporal'],tap:'toca na nuvem para chover',sleep:'a dormir em',min:'min',
   vol:'volume',rain:'chuva',drips:'gotas',foot:'nuvens e chuva desenhadas à mão · a barra de espaço toca e pausa',
-  thOn:'Trovoada ligada',thOff:'Trovoada desligada',tmOn:'Temporizador',tmOff:'Temporizador desligado',minutes:'minutos',pause:'Pausar chuva',play:'Tocar chuva'}
+  ask:'Podemos contar a tua visita? Estatísticas anónimas, sem anúncios.',yes:'Sim',no:'Não',thOn:'Trovoada ligada',thOff:'Trovoada desligada',tmOn:'Temporizador',tmOff:'Temporizador desligado',minutes:'minutos',pause:'Pausar chuva',play:'Tocar chuva'}
  :{name:'Rain',w:['drizzle','light rain','steady rain','heavy rain','downpour'],tap:'tap the cloud to let it rain',sleep:'sleeping in',min:'min',
   vol:'volume',rain:'rain',drips:'drips',foot:'clouds and rain drawn by hand · space bar plays and pauses',
-  thOn:'Thunder on',thOff:'Thunder off',tmOn:'Sleep timer',tmOff:'Sleep timer off',minutes:'minutes',pause:'Pause rain',play:'Play rain'};
+  ask:'Can we count your visit? Anonymous stats, no ads.',yes:'Sure',no:'No thanks',thOn:'Thunder on',thOff:'Thunder off',tmOn:'Sleep timer',tmOff:'Sleep timer off',minutes:'minutes',pause:'Pause rain',play:'Play rain'};
 document.documentElement.lang=PT?'pt':'en';document.title=T.name;
 $('ttl').textContent=T.name;$('lv').textContent=T.vol;$('li').textContent=T.rain;$('ld').textContent=T.drips;$('ft').textContent=T.foot;
 $('play').setAttribute('aria-label',T.play);
 const words=v=>T.w[v<20?0:v<45?1:v<70?2:v<88?3:4];
+/* analytics: Google Analytics 4 of the Firebase project "Rain" (rain-6abb8).
+   Nothing loads until the visitor says yes; the answer is remembered. */
+const GA='G-T8RT3KT4QE';let gaOn=false,playStart=0;
+function gaLoad(){if(gaOn)return;gaOn=true;window.dataLayer=window.dataLayer||[];window.gtag=function(){dataLayer.push(arguments)};
+  gtag('js',new Date());gtag('config',GA);const g=document.createElement('script');g.async=true;g.src='https://www.googletagmanager.com/gtag/js?id='+GA;document.head.appendChild(g)}
+const track=(n,p)=>{try{if(gaOn)gtag('event',n,Object.assign({language:PT?'pt':'en'},p||{}))}catch(e){}};
+let consent=null;try{consent=localStorage.getItem('rain-consent')}catch(e){}
+if(consent==='yes')gaLoad();
+else if(consent!=='no'){$('okT').textContent=T.ask;$('okY').textContent=T.yes;$('okN').textContent=T.no;$('ok').hidden=false}
+function answer(a){try{localStorage.setItem('rain-consent',a)}catch(e){}$('ok').hidden=true;if(a==='yes')gaLoad()}
+$('okY').onclick=()=>answer('yes');$('okN').onclick=()=>answer('no');
 const TM=[0,15,30,60,120];
 let playing=false,endAt=0,flash=0;
 function sync(){
@@ -171,7 +190,8 @@ async function setPlay(on){
   master.gain.cancelScheduledValues(t);master.gain.setValueAtTime(master.gain.value,t);
   master.gain.linearRampToValueAtTime(on?S.vol/100:0,t+(on?2.5:1.2));
   clearTimeout(dropT);clearTimeout(thT);
-  if(on){dropLoop();thLoop();if(S.th)setTimeout(thunder,6000)}else{endAt=0;clearTimeout(endT)}
+  if(on){dropLoop();thLoop();if(S.th)setTimeout(thunder,6000);playStart=Date.now();track('play',{rain:words(S.int),volume:S.vol,drips:S.drp})}
+  else{endAt=0;clearTimeout(endT);if(playStart)track('pause',{listened_seconds:Math.round((Date.now()-playStart)/1000)});playStart=0}
   if(!on&&keep)keep.pause();mediaSession(on);
   $('play').classList.toggle('on',on);$('play').setAttribute('aria-pressed',on);$('play').setAttribute('aria-label',on?T.pause:T.play);
   $('ico').setAttribute('d',on?'M7 5h3.6v14H7zM13.4 5H17v14h-3.6z':'M8 4.5c0-.8.9-1.3 1.6-.9l10 6.6c.6.4.6 1.3 0 1.7l-10 6.6c-.7.4-1.6 0-1.6-.9z');
@@ -207,11 +227,12 @@ document.addEventListener('keydown',e=>{if(e.code==='Space'&&!/INPUT|BUTTON/.tes
 $('vol').oninput=e=>{S.vol=+e.target.value;save();if(playing)master.gain.setTargetAtTime(S.vol/100,ac.currentTime,.1)};
 $('int').oninput=e=>{S.int=+e.target.value;save();applyInt();sync()};
 $('drp').oninput=e=>{S.drp=+e.target.value;save()};
-$('th').onclick=()=>{S.th=!S.th;save();sync();if(S.th&&playing){clearTimeout(thT);thLoop()}};
+$('th').onclick=()=>{S.th=!S.th;save();sync();track('thunder_toggle',{on:S.th});if(S.th&&playing){clearTimeout(thT);thLoop()}};
 $('tm').onclick=()=>{
   S.tm=TM[(TM.indexOf(S.tm)+1)%TM.length];clearTimeout(endT);
   endAt=S.tm?Date.now()+S.tm*60000:0;
   if(S.tm&&!playing){unlockIOS();setPlay(true)}
+  track('sleep_timer',{minutes:S.tm});
   if(S.tm)endT=setTimeout(()=>{master.gain.setTargetAtTime(0,ac.currentTime,3);setTimeout(()=>setPlay(false),12000)},S.tm*60000);
   sync();
 };
