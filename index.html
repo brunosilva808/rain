@@ -132,10 +132,10 @@ $('vol').value=S.vol;$('int').value=S.int;$('drp').value=S.drp;
 const PT=/^pt\b/i.test((navigator.languages&&navigator.languages[0])||navigator.language||'');
 const T=PT?{name:'Chuva',title:'Chuva · sons de chuva para foco e sono',w:['chuvisco','chuva fraca','chuva constante','chuva forte','temporal'],tap:'toca na nuvem para chover',sleep:'a dormir em',min:'min',
   vol:'volume',rain:'chuva',drips:'gotas',foot:'nuvens e chuva desenhadas à mão · a barra de espaço toca e pausa',
-  ask:'Podemos contar a tua visita? Estatísticas anónimas, sem anúncios.',yes:'Sim',no:'Não',thOn:'Trovoada ligada',thOff:'Trovoada desligada',tmOn:'Temporizador',tmOff:'Temporizador desligado',minutes:'minutos',pause:'Pausar chuva',play:'Tocar chuva'}
+  ask:'Podemos usar cookies do Google Analytics para perceber como o Rain é usado? Sem anúncios.',yes:'Sim',no:'Não',thOn:'Trovoada ligada',thOff:'Trovoada desligada',tmOn:'Temporizador',tmOff:'Temporizador desligado',minutes:'minutos',pause:'Pausar chuva',play:'Tocar chuva'}
  :{name:'Rain',title:'Rain · rain sounds for focus & sleep',w:['drizzle','light rain','steady rain','heavy rain','downpour'],tap:'tap the cloud to let it rain',sleep:'sleeping in',min:'min',
   vol:'volume',rain:'rain',drips:'drips',foot:'clouds and rain drawn by hand · space bar plays and pauses',
-  ask:'Can we count your visit? Anonymous stats, no ads.',yes:'Sure',no:'No thanks',thOn:'Thunder on',thOff:'Thunder off',tmOn:'Sleep timer',tmOff:'Sleep timer off',minutes:'minutes',pause:'Pause rain',play:'Play rain'};
+  ask:'Can we use Google Analytics cookies to see how Rain is used? No ads.',yes:'Sure',no:'No thanks',thOn:'Thunder on',thOff:'Thunder off',tmOn:'Sleep timer',tmOff:'Sleep timer off',minutes:'minutes',pause:'Pause rain',play:'Play rain'};
 document.documentElement.lang=PT?'pt':'en';document.title=T.title;
 /* install as an app + work offline (only on the real site; other hosts may refuse service workers) */
 if('serviceWorker' in navigator&&/github\.io$/.test(location.hostname)){navigator.serviceWorker.register('sw.js').catch(()=>{})}
@@ -147,7 +147,9 @@ const words=v=>T.w[v<20?0:v<45?1:v<70?2:v<88?3:4];
 const GA='G-T8RT3KT4QE';let gaOn=false,playStart=0;
 function gaLoad(){if(gaOn)return;gaOn=true;window.dataLayer=window.dataLayer||[];window.gtag=function(){dataLayer.push(arguments)};
   gtag('js',new Date());gtag('config',GA);const g=document.createElement('script');g.async=true;g.src='https://www.googletagmanager.com/gtag/js?id='+GA;document.head.appendChild(g)}
-const track=(n,p)=>{try{if(gaOn)gtag('event',n,Object.assign({language:PT?'pt':'en'},p||{}))}catch(e){}};
+const track=(n,p)=>{try{if(gaOn)gtag('event',n,Object.assign({language:PT?'pt':'en'},p||{}))}catch(e){}
+  /* GoatCounter: cookie-free, so it counts everyone (pause is skipped to keep the list short) */
+  try{if(n!=='pause'&&window.goatcounter&&goatcounter.count)goatcounter.count({path:'event-'+n,title:n,event:true})}catch(e){}};
 let consent=null;try{consent=localStorage.getItem('rain-consent')}catch(e){}
 if(consent==='yes')gaLoad();
 else if(consent!=='no'){$('okT').textContent=T.ask;$('okY').textContent=T.yes;$('okN').textContent=T.no;$('ok').hidden=false}
@@ -291,5 +293,7 @@ function frame(t){
 requestAnimationFrame(frame);
 }
 </script>
+<!-- GoatCounter: anonymous, cookie-free visit counts (dashboard: puga808.goatcounter.com) -->
+<script data-goatcounter="https://puga808.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </body>
 </html>
