@@ -3,7 +3,30 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Rain</title>
+<title>Rain · rain sounds for focus &amp; sleep</title>
+<meta name="description" content="Rain sounds for focus and sleep, played from a hand-drawn cloud. Endless rain, drips and thunder generated live in your browser, with a sleep timer. Free, no sign-up.">
+<link rel="canonical" href="https://brunosilva808.github.io/rain/">
+<meta name="theme-color" content="#151a3b">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Rain">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Rain">
+<meta property="og:title" content="Rain · rain sounds for focus &amp; sleep">
+<meta property="og:description" content="Rain sounds for focus and sleep, played from a hand-drawn cloud. Endless rain, drips and thunder generated live in your browser, with a sleep timer. Free, no sign-up.">
+<meta property="og:url" content="https://brunosilva808.github.io/rain/">
+<meta property="og:image" content="https://brunosilva808.github.io/rain/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A hand-drawn blue cloud with pink rain squiggles and the word Rain">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Rain · rain sounds for focus &amp; sleep">
+<meta name="twitter:description" content="Rain sounds for focus and sleep, played from a hand-drawn cloud. Endless rain, drips and thunder generated live in your browser, with a sleep timer. Free, no sign-up.">
+<meta name="twitter:image" content="https://brunosilva808.github.io/rain/og.png">
 <meta name="claude:search" content="Rain (Chuva in Portuguese) is an ambient rain sound website built around a hand-drawn cloud: press play inside the cloud to hear endless rain and rolling thunder generated live in the browser. Volume, rain intensity, drip loudness, thunder and a sleep timer sit inside the cloud's bumps, while pink hand-drawn squiggles fall as rain. Similar to rain noise, white noise and sleep sound sites.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Gaegu:wght@400;700&display=swap" rel="stylesheet">
@@ -107,13 +130,15 @@ S.tm=0;
 const save=()=>{try{localStorage.setItem('chuva2',JSON.stringify(S))}catch(e){}};
 $('vol').value=S.vol;$('int').value=S.int;$('drp').value=S.drp;
 const PT=/^pt\b/i.test((navigator.languages&&navigator.languages[0])||navigator.language||'');
-const T=PT?{name:'Chuva',w:['chuvisco','chuva fraca','chuva constante','chuva forte','temporal'],tap:'toca na nuvem para chover',sleep:'a dormir em',min:'min',
+const T=PT?{name:'Chuva',title:'Chuva · sons de chuva para foco e sono',w:['chuvisco','chuva fraca','chuva constante','chuva forte','temporal'],tap:'toca na nuvem para chover',sleep:'a dormir em',min:'min',
   vol:'volume',rain:'chuva',drips:'gotas',foot:'nuvens e chuva desenhadas à mão · a barra de espaço toca e pausa',
   ask:'Podemos contar a tua visita? Estatísticas anónimas, sem anúncios.',yes:'Sim',no:'Não',thOn:'Trovoada ligada',thOff:'Trovoada desligada',tmOn:'Temporizador',tmOff:'Temporizador desligado',minutes:'minutos',pause:'Pausar chuva',play:'Tocar chuva'}
- :{name:'Rain',w:['drizzle','light rain','steady rain','heavy rain','downpour'],tap:'tap the cloud to let it rain',sleep:'sleeping in',min:'min',
+ :{name:'Rain',title:'Rain · rain sounds for focus & sleep',w:['drizzle','light rain','steady rain','heavy rain','downpour'],tap:'tap the cloud to let it rain',sleep:'sleeping in',min:'min',
   vol:'volume',rain:'rain',drips:'drips',foot:'clouds and rain drawn by hand · space bar plays and pauses',
   ask:'Can we count your visit? Anonymous stats, no ads.',yes:'Sure',no:'No thanks',thOn:'Thunder on',thOff:'Thunder off',tmOn:'Sleep timer',tmOff:'Sleep timer off',minutes:'minutes',pause:'Pause rain',play:'Play rain'};
-document.documentElement.lang=PT?'pt':'en';document.title=T.name;
+document.documentElement.lang=PT?'pt':'en';document.title=T.title;
+/* install as an app + work offline (only on the real site; other hosts may refuse service workers) */
+if('serviceWorker' in navigator&&/github\.io$/.test(location.hostname)){navigator.serviceWorker.register('sw.js').catch(()=>{})}
 $('ttl').textContent=T.name;$('lv').textContent=T.vol;$('li').textContent=T.rain;$('ld').textContent=T.drips;$('ft').textContent=T.foot;
 $('play').setAttribute('aria-label',T.play);
 const words=v=>T.w[v<20?0:v<45?1:v<70?2:v<88?3:4];
