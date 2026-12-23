@@ -130,10 +130,10 @@ S.tm=0;
 const save=()=>{try{localStorage.setItem('chuva2',JSON.stringify(S))}catch(e){}};
 $('vol').value=S.vol;$('int').value=S.int;$('drp').value=S.drp;
 const PT=/^pt\b/i.test((navigator.languages&&navigator.languages[0])||navigator.language||'');
-const T=PT?{name:'Chuva',title:'Chuva · sons de chuva para foco e sono',w:['chuvisco','chuva fraca','chuva constante','chuva forte','temporal'],tap:'toca na nuvem para chover',sleep:'a dormir em',min:'min',
+const T=PT?{name:'Chuva',title:'Chuva · sons de chuva para foco e sono',w:['chuvisco','chuva fraca','chuva constante','chuva forte','temporal'],tap:'toca na nuvem para chover',wake:'toca em qualquer sítio para a chuva voltar',sleep:'a dormir em',min:'min',
   vol:'volume',rain:'chuva',drips:'gotas',foot:'nuvens e chuva desenhadas à mão · a barra de espaço toca e pausa',
   ask:'Podemos usar cookies do Google Analytics para perceber como o Rain é usado? Sem anúncios.',yes:'Sim',no:'Não',thOn:'Trovoada ligada',thOff:'Trovoada desligada',tmOn:'Temporizador',tmOff:'Temporizador desligado',minutes:'minutos',pause:'Pausar chuva',play:'Tocar chuva'}
- :{name:'Rain',title:'Rain · rain sounds for focus & sleep',w:['drizzle','light rain','steady rain','heavy rain','downpour'],tap:'tap the cloud to let it rain',sleep:'sleeping in',min:'min',
+ :{name:'Rain',title:'Rain · rain sounds for focus & sleep',w:['drizzle','light rain','steady rain','heavy rain','downpour'],tap:'tap the cloud to let it rain',wake:'tap anywhere to bring the rain back',sleep:'sleeping in',min:'min',
   vol:'volume',rain:'rain',drips:'drips',foot:'clouds and rain drawn by hand · space bar plays and pauses',
   ask:'Can we use Google Analytics cookies to see how Rain is used? No ads.',yes:'Sure',no:'No thanks',thOn:'Thunder on',thOff:'Thunder off',tmOn:'Sleep timer',tmOff:'Sleep timer off',minutes:'minutes',pause:'Pause rain',play:'Play rain'};
 document.documentElement.lang=PT?'pt':'en';document.title=T.title;
@@ -249,7 +249,17 @@ function mediaSession(on){
     navigator.mediaSession.setActionHandler('pause',()=>setPlay(false));
   }catch(e){}
 }
-$('play').onclick=()=>{if(!playing)unlockIOS();setPlay(!playing)};
+/* Another tab playing sound (or sleep) can pause our sound engine. Browsers only let it restart
+   after a tap or key press, so: try when the tab comes back, and on any tap or key anywhere. */
+let wokeAt=0;
+const asleep=()=>playing&&ac&&ac.state!=='running'&&ac.state!=='closed';
+function wake(){if(!asleep())return;wokeAt=Date.now();unlockIOS();ac.resume().then(sync,()=>{});
+  setTimeout(()=>{if(asleep())$('status').textContent=T.wake},400)}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)wake()});
+addEventListener('focus',wake);addEventListener('pageshow',wake);
+document.addEventListener('pointerdown',wake,true);document.addEventListener('keydown',wake,true);
+$('play').onclick=()=>{if(asleep()||Date.now()-wokeAt<800)return; /* that tap just woke it up: keep playing instead of pausing */
+  if(!playing)unlockIOS();setPlay(!playing)};
 document.addEventListener('keydown',e=>{if(e.code==='Space'&&!/INPUT|BUTTON/.test(e.target.tagName)){e.preventDefault();if(!playing)unlockIOS();setPlay(!playing)}});
 $('vol').oninput=e=>{S.vol=+e.target.value;save();if(playing)master.gain.setTargetAtTime(S.vol/100,ac.currentTime,.1)};
 $('int').oninput=e=>{S.int=+e.target.value;save();applyInt();sync()};
