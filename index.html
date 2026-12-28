@@ -251,6 +251,10 @@ function mediaSession(on){
 }
 /* Another tab playing sound (or sleep) can pause our sound engine. Browsers only let it restart
    after a tap or key press, so: try when the tab comes back, and on any tap or key anywhere. */
+/* diagnostics: type rainDebug() in the browser console when the sound goes missing */
+window.rainDebug=()=>({engine:ac?ac.state:'not started',playing,volume:master?+master.gain.value.toFixed(3):null,sampleRate:ac?ac.sampleRate:null,
+  outputLatency:ac&&'outputLatency' in ac?ac.outputLatency:null,baseLatency:ac?ac.baseLatency:null,currentTime:ac?+ac.currentTime.toFixed(2):null,
+  tabVisible:!document.hidden,browser:navigator.userAgent});
 let wokeAt=0;
 const asleep=()=>playing&&ac&&ac.state!=='running'&&ac.state!=='closed';
 function wake(){if(!asleep())return;wokeAt=Date.now();unlockIOS();ac.resume().then(sync,()=>{});
